@@ -1,0 +1,25 @@
+ Step 1: Deploy infrastructure
+cd ~/ssa-accessibility-hotkeys/infra
+aws cloudformation deploy \
+  --template-file cloudformation.yaml \
+  --stack-name ssa-accessibility-hotkeys-test \
+  --parameter-overrides \
+    ConnectInstanceUrl=https://demo-inst.my.connect.aws \
+    ProjectName=ssa-accessibility-hotkeys \
+    AppName=accessibility-hotkeys \
+    Environment=test
+
+# Step 2: Build the app
+cd ~/ssa-accessibility-hotkeys
+npm ci --legacy-peer-deps
+npm run build
+
+# Step 3: Get outputs (use the SAME stack name)
+aws cloudformation describe-stacks \
+  --stack-name ssa-accessibility-hotkeys-test \
+  --query 'Stacks[0].Outputs' --output table
+
+# Step 4: Push code (replace with values from Step 3)
+aws s3 sync build/ s3://<BUCKET_NAME> --delete
+aws cloudfront create-invalidation --distribution-id <CF_ID> \
+  --paths "/index.html" "/static/js/*" "/static/css/*"
